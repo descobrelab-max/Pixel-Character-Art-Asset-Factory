@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixel-character-art-asset-factory"
+version = "0.1.0"
+description = "Deterministic post-processing, validation and delivery for pixel-art game characters"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Jefferson Pintor"},
+]
+keywords = ["pixel-art", "sprites", "game-assets", "validation", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Graphics",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "numpy",
+    "Pillow",
+]
+# NOTE: no SciPy dependency. The only use in the original pipeline was
+# scipy.ndimage.binary_opening (3x3) in the character-zone mask; it is
+# implemented here with pure NumPy (see pixel_character_art_asset_factory.scenery
+# .binary_opening_3x3) and verified bit-identical to SciPy on random,
+# sparse, dense, edge and degenerate masks (tests/test_scenery.py).
+
+[project.urls]
+# PLACEHOLDER URLs -- replace jeffersonpintor with the real GitHub owner before
+# publishing. The repository does not exist yet under this address.
+Homepage = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory"
+Repository = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory"
+Issues = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory/issues"
+
+[project.scripts]
+paf = "pixel_character_art_asset_factory.cli:main"
+pixel-character-art-asset-factory = "pixel_character_art_asset_factory.cli:main"
+
+[project.optional-dependencies]
+mcp = [
+    # The MCP server (pixel_character_art_asset_factory.mcp_server) works with both
+    # MCP SDK v1 (FastMCP) and v2 (MCPServer); see docs/mcp.md.
+    "mcp>=1.0",
+]
+dev = [
+    "pytest",
+    "pyyaml",
+    "scipy",  # only used by tests/test_scenery.py to cross-check binary_opening_3x3
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

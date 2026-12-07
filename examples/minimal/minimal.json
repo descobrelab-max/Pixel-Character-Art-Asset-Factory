@@ -1,0 +1,59 @@
+{
+  "_comment": "Minimal example: the Blob slime. Walk-only (2 directions, no scene), 100% synthetic -- see make_fixtures.py. The slime squashes 12 px on its passing frames, so walk_stability declares the measured tolerances (head 12 / height 12); the strict defaults (2 / 1 / 2) apply to rigid characters. Cell/sheet sizes here (200x200 cells, 800x200 sheets) are this example's own values, proving no dimension is hardcoded in the code.",
+  "anim_duration_ms": 180,
+  "card": {
+    "file": "card.png",
+    "size": [
+      800,
+      700
+    ]
+  },
+  "directions": [
+    {
+      "cell": [
+        200,
+        200
+      ],
+      "file": "walk-right.png",
+      "frames": 4,
+      "name": "right",
+      "sheet_size": [
+        800,
+        200
+      ]
+    },
+    {
+      "cell": [
+        200,
+        200
+      ],
+      "file": "walk-front.png",
+      "frames": 4,
+      "name": "front",
+      "sheet_size": [
+        800,
+        200
+      ]
+    }
+  ],
+  "display_name": "Blob",
+  "foot_anchor_y": 168,
+  "keying": {
+    "color": [
+      255,
+      0,
+      255
+    ],
+    "tolerance": [
+      40,
+      120
+    ]
+  },
+  "name": "minimal",
+  "version": 1,
+  "walk_stability": {
+    "foot_y_spread": 1,
+    "head_top_spread": 12,
+    "height_spread": 12
+  }
+}

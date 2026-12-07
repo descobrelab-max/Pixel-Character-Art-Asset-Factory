@@ -1,0 +1,174 @@
+{
+  "_comment": "Demo character Aldric. Cell/sheet/card DIMENSIONS are the standard example values (walk 800x800 cells, 3200x800 sheets; desk 660x864 cells, 2640x864 sheet; card 800x700) -- they are EXAMPLE VALUES, not code defaults; every size in this file comes from the config, never from the code. The scene GEOMETRY, foot_anchor_y and walk_stability below were MEASURED from the delivered art in raw/ (the example geometry in the schema draft describes a different scene: plant on the left, feet at y=744). Aldric's plant is on the RIGHT of the desk and his feet sit at y~795. walk_stability tolerances are the measured drift of this generated art: front walk head/height spread is 16 px after keying and foot alignment (strict defaults are head 2 / foot 1 / height 2); they are recorded here and in the manifest so a relaxed tolerance is always visible, never silent.",
+  "anim_duration_ms": 180,
+  "card": {
+    "file": "card.png",
+    "size": [
+      800,
+      700
+    ]
+  },
+  "directions": [
+    {
+      "cell": [
+        800,
+        800
+      ],
+      "file": "walk-right.png",
+      "frames": 4,
+      "name": "right",
+      "sheet_size": [
+        3200,
+        800
+      ]
+    },
+    {
+      "cell": [
+        800,
+        800
+      ],
+      "file": "walk-left.png",
+      "frames": 4,
+      "mirror_of": "right",
+      "name": "left",
+      "sheet_size": [
+        3200,
+        800
+      ]
+    },
+    {
+      "cell": [
+        800,
+        800
+      ],
+      "file": "walk-front.png",
+      "frames": 4,
+      "name": "front",
+      "sheet_size": [
+        3200,
+        800
+      ]
+    },
+    {
+      "cell": [
+        800,
+        800
+      ],
+      "file": "walk-back.png",
+      "frames": 4,
+      "name": "back",
+      "sheet_size": [
+        3200,
+        800
+      ]
+    }
+  ],
+  "display_name": "Aldric",
+  "foot_anchor_y": 795,
+  "keying": {
+    "color": [
+      255,
+      0,
+      255
+    ],
+    "tolerance": [
+      40,
+      120
+    ]
+  },
+  "name": "demo-knight",
+  "scene": {
+    "cell": [
+      660,
+      864
+    ],
+    "file": "desk.png",
+    "geometry": {
+      "desk_line_y": 600,
+      "desk_only_rects": [
+        [
+          575,
+          465,
+          630,
+          530
+        ],
+        [
+          420,
+          530,
+          550,
+          590
+        ]
+      ],
+      "fixed_rects": [],
+      "hands_x": [
+        100,
+        450
+      ],
+      "keyboard_x": [
+        110,
+        460
+      ],
+      "monitor": [
+        425,
+        272
+      ],
+      "monitor_stable_x": 530,
+      "monitor_top_check_x": [
+        530,
+        570
+      ],
+      "monitor_top_y_range": [
+        212,
+        372
+      ],
+      "notebook": [
+        420,
+        530
+      ],
+      "object_rects": [
+        [
+          560,
+          400,
+          645,
+          535
+        ]
+      ],
+      "plant": [
+        600,
+        435
+      ],
+      "plant_check_rect": [
+        560,
+        400,
+        645,
+        535
+      ],
+      "plant_rect": [
+        560,
+        400,
+        645,
+        535
+      ],
+      "torso_x_max": 420,
+      "zone_split_y": 500
+    },
+    "name": "desk",
+    "profile": "desk-scene",
+    "sheet_size": [
+      2640,
+      864
+    ],
+    "states": [
+      "working",
+      "thinking",
+      "alert",
+      "celebrating"
+    ]
+  },
+  "version": 1,
+  "walk_stability": {
+    "head_top_spread": 16,
+    "foot_y_spread": 1,
+    "height_spread": 16
+  }
+}
