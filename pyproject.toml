@@ -38,9 +38,9 @@ dependencies = [
 [project.urls]
 # PLACEHOLDER URLs -- replace jeffersonpintor with the real GitHub owner before
 # publishing. The repository does not exist yet under this address.
-Homepage = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory"
-Repository = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory"
-Issues = "https://github.com/jeffersonpintor/pixel-character-art-asset-factory/issues"
+Homepage = "https://github.com/descobrelab-max/pixel-character-art-asset-factory"
+Repository = "https://github.com/descobrelab-max/pixel-character-art-asset-factory"
+Issues = "https://github.com/descobrelab-max/pixel-character-art-asset-factory/issues"
 
 [project.scripts]
 paf = "pixel_character_art_asset_factory.cli:main"
