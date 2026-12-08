@@ -1,13 +1,13 @@
 # Roadmap
 
-All items below are **planned, not implemented**, unless marked "done" in
-0.1.0. Nothing in this document is a promise of a date; it is the author's
-statement of direction. The project's own license is still pending author
-decision — see [licensing.md](licensing.md).
+All items below are **planned, not implemented**, unless marked delivered.
+Nothing in this document is a promise of a date; it is the author's
+statement of direction. The project license is **MIT**, decided
+2026-12-07 — see [licensing.md](licensing.md).
 
-## 0.1.0 — Extraction release (current)
+## 0.1.0 — Extraction release
 
-Status: **in progress**.
+Status: **delivered 2026-12-07** (released on GitHub as v0.1.0).
 
 - Extract the validated internal pipeline into a standalone, config-driven
   package (`pixel-character-art-asset-factory`, Python ≥ 3.10).
@@ -22,11 +22,31 @@ Status: **in progress**.
 - Agent skill in `skills/pixel-character-art-asset-factory/`.
 - Documentation: README (EN + pt-BR), architecture, configuration,
   limitations, licensing comparison, this roadmap.
-- License decision still pending — see [licensing.md](licensing.md).
+- License: MIT (Copyright (c) 2026 Jefferson Pintor) — see
+  [licensing.md](licensing.md).
 
-## 0.2.0 — Publication (planned, not implemented)
+## 0.2.0 — Correction tooling (delivered 2026-12-07)
 
-- Choose and apply the project license; replace the placeholder `LICENSE`.
+- `paf compare`: self-contained HTML page comparing two versions of a
+  character side by side, at enlarged resolution and at real scale, with
+  a diff summary. **Delivered.**
+- `paf measure`: per-state geometry landmarks (head top, monitor top,
+  desk line, hand positions), with `--reference` deviations from another
+  character and `--json` output. **Delivered.**
+- Hole/gap validation integrated into `validate` and `validate-library`:
+  transparency trapped inside the scene is a failure. **Delivered.**
+- `scenario_source` scene config option: reuse another character's
+  scenery layer (`<scene-name>-scenery.png` in `out/<reference>/`)
+  instead of building a new one. **Delivered.**
+- Regeneration guide (`docs/regeneration.md`): four lessons for
+  correcting characters and the recommended correction flow.
+  **Delivered.**
+
+## 0.3.0 — Publication (planned, not implemented)
+
+Originally scoped for 0.2.0; moved here when 0.2.0 became the correction
+tooling release.
+
 - Publish the package on **PyPI** (`pip install pixel-character-art-asset-factory`).
 - Pin and audit dependency versions; re-verify dependency licenses at
   release time (see [licensing.md](licensing.md) §4).
@@ -34,7 +54,7 @@ Status: **in progress**.
   from a bare `pip install`.
 - Tag the first stable release; adopt semantic versioning from here on.
 
-## 0.3.0 — MCP distribution (planned, not implemented)
+## 0.4.0 — MCP distribution (planned, not implemented)
 
 - List the MCP server in **MCP registries** (official registry and community
   registries, as applicable at the time).
@@ -46,7 +66,7 @@ Status: **in progress**.
 - Harden the MCP server's sandboxing (working-root enforcement, resource
   limits) and document it in `SECURITY.md`.
 
-## 0.4.0 — Engine exporters (planned, not implemented)
+## 0.5.0 — Engine exporters (planned, not implemented)
 
 - **Godot** exporter: import-ready spritesheet resources / scene
   description for the standardized assets.
@@ -56,7 +76,7 @@ Status: **in progress**.
 - Keep exporters optional (extras or separate subcommands) so the core
   package stays dependency-light.
 
-## 0.5.0 — Apify actor (planned, not implemented)
+## 0.6.0 — Apify actor (planned, not implemented)
 
 - Package the pipeline as an **Apify actor**: upload raw sheets, get
   standardized assets, validation reports, and previews back.

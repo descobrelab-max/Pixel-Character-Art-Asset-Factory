@@ -10,6 +10,10 @@ Subcommands:
 * ``validate-library`` -- validate every delivered character.
 * ``overviews`` -- build the library-wide overviews.
 * ``deliverables`` -- regenerate one character's overview + GIFs.
+* ``compare`` -- build a self-contained before/after HTML comparison
+  for one character.
+* ``measure`` -- measure per-state geometry landmarks, optionally
+  against a reference character.
 * ``version`` -- print the package version.
 
 Exit codes: 0 = success / all checks passed, 1 = validation failure
@@ -27,9 +31,11 @@ from datetime import date
 from pathlib import Path
 
 from . import __version__
+from .compare import build_comparison
 from .config import find_config_path, load_config
 from .errors import ConfigError, ProcessingError, ValidationError
 from .manifests import write_manifest, write_validation_json
+from .measure import measure_geometry
 from .processing import deliverables_for, process_character
 from .validation import validate_asset_set, validate_library
 from .deliverables import general_overviews, validate_deliverables
@@ -203,6 +209,75 @@ def _cmd_deliverables(args):
     return 0
 
 
+def _cmd_compare(args):
+    root = Path(args.root)
+    cfg, _ = load_config(args.character, root)
+    output = args.output
+    if output is None:
+        output = (root / "out" / args.character / "previews" / "comparison.html")
+    summary = build_comparison(args.before, args.after, args.character, cfg,
+                               output)
+    LOG.info("compare: %s wrote %s (%d changed, %d identical, %d only in "
+             "before, %d only in after)",
+             args.character, summary["output_path"], summary["changed"],
+             summary["identical"], summary["only_in_before"],
+             summary["only_in_after"])
+    return 0
+
+
+def _fmt_measure_value(value):
+    return "n/a" if value is None else str(value)
+
+
+def _format_measure_text(result):
+    """Human-readable rendering of a ``measure_geometry`` result."""
+    lines = [f"measure: {result['character']}"
+             + (f" (scene: {result['scene']})" if result["scene"] else " (no scene)")]
+    for state in result["states"]:
+        hands = state["hands"]
+        hands_txt = ("n/a" if hands is None else
+                     f"count={hands['count']} "
+                     f"centroid=({hands['centroid']['x']}, {hands['centroid']['y']})")
+        line = (f"  {state['state']:<14} head_top={_fmt_measure_value(state['head_top_y'])} "
+                f"monitor_top={_fmt_measure_value(state['monitor_top_y'])} "
+                f"desk_line={_fmt_measure_value(state['desk_line_y'])} "
+                f"hands: {hands_txt}")
+        if "delta" in state:
+            d = state["delta"]
+            parts = []
+            for label, key in (("head", "head_top_y"),
+                               ("monitor", "monitor_top_y"),
+                               ("desk", "desk_line_y")):
+                parts.append(f"{label} {d[key]:+d}" if d[key] is not None
+                             else f"{label} n/a")
+            line += f" | vs {result['reference']}: " + " ".join(parts)
+        lines.append(line)
+    for direction in result["walk"]:
+        frames = ", ".join(
+            f"f{f['frame']}: head={f['head_top_y']} foot={f['foot_y']} "
+            f"height={f['height_px']}" for f in direction["frames"])
+        lines.append(f"  walk {direction['direction']}: {frames}")
+    if "summary" in result:
+        lines.append(f"  largest deviations vs {result['reference']}:")
+        for key, best in result["summary"]["max_abs_delta"].items():
+            if best is None:
+                lines.append(f"    {key}: n/a")
+            else:
+                lines.append(f"    {key}: {best['value']:+d} px ({best['state']})")
+    return "\n".join(lines)
+
+
+def _cmd_measure(args):
+    root = Path(args.root)
+    result = measure_geometry(root, args.character,
+                              reference=args.reference)
+    if args.json:
+        print(json.dumps(result, indent=1, ensure_ascii=False))
+    else:
+        print(_format_measure_text(result))
+    return 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="paf",
@@ -253,6 +328,29 @@ def build_parser():
     p = sub.add_parser("overviews", parents=[common],
                        help="generate library-wide overviews (all characters)")
     p.set_defaults(func=_cmd_overviews)
+
+    p = sub.add_parser("compare", parents=[common],
+                       help="build a self-contained before/after HTML comparison "
+                            "for a character")
+    p.add_argument("--character", required=True)
+    p.add_argument("--before", required=True,
+                   help="directory with the 'before' version of the character")
+    p.add_argument("--after", required=True,
+                   help="directory with the 'after' version of the character")
+    p.add_argument("--output", default=None,
+                   help="HTML file to write (default: "
+                        "out/<character>/previews/comparison.html)")
+    p.set_defaults(func=_cmd_compare)
+
+    p = sub.add_parser("measure", parents=[common],
+                       help="measure per-state geometry landmarks, optionally "
+                            "against a reference character")
+    p.add_argument("--character", required=True)
+    p.add_argument("--reference", default=None,
+                   help="another delivered character to compare against")
+    p.add_argument("--json", action="store_true",
+                   help="print the measurements as JSON")
+    p.set_defaults(func=_cmd_measure)
 
     p = sub.add_parser("version", parents=[common],
                        help="print the package version")

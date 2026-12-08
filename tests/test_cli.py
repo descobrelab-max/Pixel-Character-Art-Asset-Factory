@@ -15,7 +15,7 @@ def test_cli_help_and_version(tmp_path):
     r = run_cli(tmp_path, "--help", expect=0)
     assert "process" in r.stdout and "validate" in r.stdout
     r = run_cli(tmp_path, "version", expect=0)
-    assert r.stdout.strip() == "0.1.0"
+    assert r.stdout.strip() == "0.2.0"
     # `python -m pixel_character_art_asset_factory --help` (no --root) also works.
     import os
     env = dict(os.environ)

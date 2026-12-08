@@ -77,6 +77,21 @@ measured, and delivered the same way.
   configuration error.
 - **Manifests and reports** — every processed character gets a `manifest.json`
   and a `validation.json` written from the files actually delivered.
+- **Before/after comparison** — `paf compare` builds a self-contained HTML
+  page comparing two versions of a character side by side, at enlarged
+  resolution and at real scale, with a diff summary — so a correction is
+  approved from the comparison, not from memory.
+- **Geometry measurement** — `paf measure` reports per-state geometry
+  landmarks (head top, monitor top, desk line, hand positions) and, with
+  `--reference`, the deviations from another character that already meets
+  the standard.
+- **Hole/gap validation** — transparency trapped inside the scene (a hole
+  or gap where the background shows through a region that should be solid)
+  is a validation failure in `validate` and `validate-library`.
+- **Scene reuse** — the `scenario_source` scene option reuses another
+  character's scenery layer (`<scene-name>-scenery.png` in
+  `out/<reference>/`) instead of building a new one, so a character with
+  a good scene never needs a patched one.
 - **Overviews and deliverables** — per-character overviews, a whole-library
   overview, and animated GIF previews (per direction plus one consolidated
   preview per character). (A demo HTML page is **not** shipped in 0.1.0 —
@@ -163,7 +178,8 @@ paf validate-library
 > `--name <character>` to also write a starter config. Run
 > `paf <subcommand> --help` for the options of the version you have
 > installed. The subcommand names and exit codes documented here are
-> stable, verified against 0.1.0.
+> stable; `compare` and `measure` are new in 0.2.0 (the rest were
+> verified against 0.1.0).
 
 The standard workflow for a new character is:
 
@@ -177,6 +193,19 @@ The standard workflow for a new character is:
    — automated validation passing is necessary but not sufficient.
 5. Run `paf deliverables --character <name>` and `paf overviews` to regenerate previews.
 
+## Regenerating art
+
+When a character comes out wrong, the correct move is usually to
+regenerate the source art, not to patch the delivered files. The
+[regeneration guide](docs/regeneration.md) covers the four lessons
+that govern corrections — never use the defective version as the
+generation reference, revalidate **all** states after any edit,
+automated approval never replaces visual inspection, and regenerate
+instead of compensating with crops and masks — plus the recommended
+flow (generate → process → validate → measure → inspect visually →
+compare before/after → deliver) and the `compare`, `measure`, and
+`scenario_source` tools that support it.
+
 ## CLI reference
 
 | Subcommand | Purpose |
@@ -186,6 +215,8 @@ The standard workflow for a new character is:
 | `paf validate` | Validate an already-processed character without reprocessing. |
 | `paf validate-library` | Validate every character in the output library. |
 | `paf overviews` | Regenerate library-wide overviews. |
+| `paf compare --character <name> --before <dir> --after <dir> --output <file.html>` | Build a self-contained HTML page comparing two versions of a character side by side, at enlarged resolution and at real scale, with a diff summary. |
+| `paf measure --character <name> [--reference <other>] [--json]` | Measure per-state geometry landmarks (head top, monitor top, desk line, hand positions); with `--reference`, show the deviations from another character. `--json` prints machine-readable output. |
 | `paf deliverables` | Regenerate per-character previews (overviews, GIFs). |
 | `paf version` | Print the installed version. |
 
@@ -208,6 +239,8 @@ configuration error. Logs go to stdout and to a log file under `logs/`
   (head ≤ 2 px, foot ≤ 1 px, height ≤ 2 px).
 - Fixed scene regions stable across states (desk front, monitor, plant,
   notebook, keyboard) and monitor top-edge position per state (≤ 2 px).
+- No trapped transparency: fully transparent pixels enclosed inside the
+  scene are a failure (holes/gaps).
 - Overviews and GIFs intact (correct frame count, looping).
 - Manifest consistent with the files actually delivered.
 
@@ -268,9 +301,13 @@ inspection. They are documented honestly, not hidden, in
 ## Roadmap
 
 0.1.0 is the extraction release: CLI, config, validation, deliverables, MCP
-server, skill. Planned (not implemented): PyPI publication, MCP registry
-listings, skill distribution, Godot/Unity exporters, an Apify actor, and a
-hosted service. See [docs/roadmap.md](docs/roadmap.md).
+server, skill. 0.2.0 adds the correction tooling: `paf compare` and
+`paf measure`, hole/gap validation in `validate`/`validate-library`, the
+`scenario_source` scene option, and the regeneration guide
+([docs/regeneration.md](docs/regeneration.md)). Planned (not implemented):
+PyPI publication, MCP registry listings, skill distribution, Godot/Unity
+exporters, an Apify actor, and a hosted service. See
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Contributing
 

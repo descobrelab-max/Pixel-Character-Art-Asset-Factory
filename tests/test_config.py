@@ -132,6 +132,45 @@ def test_duplicate_direction_names():
         validate_config(cfg)
 
 
+def _base_config_with_scene(**scene_overrides):
+    cfg = _base_config()
+    scene = {
+        "profile": "desk-scene", "name": "desk", "file": "desk.png",
+        "states": ["working", "thinking"],
+        "cell": [660, 864], "sheet_size": [1320, 864],
+        "geometry": {
+            "desk_line_y": 700, "monitor": [430, 380], "monitor_stable_x": 530,
+            "plant": [100, 600], "plant_rect": [0, 570, 100, 765],
+            "notebook": [460, 650], "torso_x_max": 520, "hands_x": [100, 450],
+            "keyboard_x": [110, 460], "zone_split_y": 600,
+        },
+    }
+    scene.update(scene_overrides)
+    cfg["scene"] = scene
+    return cfg
+
+
+def test_scenario_source_valid():
+    cfg = validate_config(_base_config_with_scene(scenario_source="other"))
+    assert cfg["scene"]["scenario_source"] == "other"
+
+
+def test_scenario_source_self_reference_rejected():
+    # _base_config() is named "test", so referencing "test" is a self-reference.
+    with pytest.raises(ConfigError, match="cannot reference the character itself"):
+        validate_config(_base_config_with_scene(scenario_source="test"))
+
+
+def test_scenario_source_empty_rejected():
+    with pytest.raises(ConfigError, match="scenario_source.*non-empty string"):
+        validate_config(_base_config_with_scene(scenario_source=""))
+
+
+def test_scenario_source_non_string_rejected():
+    with pytest.raises(ConfigError, match="scenario_source.*non-empty string"):
+        validate_config(_base_config_with_scene(scenario_source=42))
+
+
 def test_empty_geometry_rect_is_config_error():
     cfg = _base_config()
     cfg["scene"] = {

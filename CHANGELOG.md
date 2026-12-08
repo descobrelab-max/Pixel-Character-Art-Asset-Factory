@@ -10,6 +10,35 @@ from the first stable release.
 
 - Nothing yet.
 
+## [0.2.0] — 2026-12-07
+
+### Added
+
+- `paf compare --character <name> --before <dir> --after <dir> --output <file.html>`:
+  builds a self-contained HTML page comparing two versions of a character
+  side by side, at enlarged resolution and at real scale, with a diff
+  summary — so a correction is approved from the comparison, not from
+  memory.
+- `paf measure --character <name> [--reference <other>] [--json]`: measures
+  per-state geometry landmarks (head top, monitor top, desk line, hand
+  positions) and, with `--reference`, shows the deviations from another
+  character; `--json` prints machine-readable output.
+- Hole/gap validation integrated into `validate` and `validate-library`:
+  transparency trapped inside the scene is a failure.
+- `scenario_source` scene config option: reuses the scenery layer
+  (`<scene-name>-scenery.png` in `out/<reference>/`) of another character
+  instead of building a new one.
+- Regeneration guide (`docs/regeneration.md`): four lessons for correcting
+  characters — never use the defective version as the generation reference,
+  revalidate all states after any edit, automated approval never replaces
+  visual inspection, and regenerate instead of compensating with crops
+  and masks — plus the recommended correction flow.
+
+### Changed
+
+- `validate` and `validate-library` now fail on transparency trapped
+  inside the scene (holes/gaps); previously such pixels were not checked.
+
 ## [0.1.0] — 2026-12-07
 
 ### Added

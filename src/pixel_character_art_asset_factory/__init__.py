@@ -8,11 +8,13 @@ validation, manifests, overviews and animated previews -- all driven by
 one config file per character.
 """
 
+from .compare import build_comparison
 from .config import find_config_path, load_config, load_config_file, validate_config
 from .deliverables import build_gifs, build_overview, check_gif, general_overviews
 from .errors import ConfigError, PixelAssetFactoryError, ProcessingError, ValidationError
 from .keying import key_background
 from .manifests import write_manifest, write_validation_json
+from .measure import measure_geometry
 from .processing import process_character, process_mirror, process_walk
 from .scenery import binary_opening_3x3, build_scenery_layer, character_zone_mask, layered_compose
 from .sheets import (
@@ -24,9 +26,10 @@ from .sheets import (
     pad_sheet_to_grid,
     split_cells,
 )
-from .validation import frame_diffs, validate_asset_set, validate_library, walk_stability
+from .validation import (detect_enclosed_transparency, frame_diffs,
+                         validate_asset_set, validate_library, walk_stability)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "__version__",
@@ -53,8 +56,12 @@ __all__ = [
     # validation
     "frame_diffs",
     "walk_stability",
+    "detect_enclosed_transparency",
     "validate_asset_set",
     "validate_library",
+    # compare / measure (0.2.0)
+    "build_comparison",
+    "measure_geometry",
     # manifests
     "write_manifest",
     "write_validation_json",

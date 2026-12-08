@@ -83,6 +83,23 @@ biblioteca seja processado, medido e entregue da mesma forma.
 - **Manifests e relatórios** — cada personagem processado recebe um
   `manifest.json` e um `validation.json` escritos a partir dos arquivos
   efetivamente entregues.
+- **Comparação antes/depois** — o `paf compare` gera uma página HTML
+  autocontida comparando duas versões de um personagem lado a lado, em
+  resolução ampliada e em escala real, com um resumo das diferenças —
+  para que uma correção seja aprovada a partir da comparação, não da
+  memória.
+- **Medição de geometria** — o `paf measure` informa os marcos de
+  geometria por estado (topo da cabeça, topo do monitor, linha da mesa,
+  posição das mãos) e, com `--reference`, os desvios em relação a outro
+  personagem que já atende ao padrão.
+- **Validação de buracos/fendas** — transparência presa dentro da cena
+  (um buraco ou fenda onde o fundo aparece numa região que deveria ser
+  sólida) é uma falha de validação em `validate` e `validate-library`.
+- **Reaproveitamento de cena** — a opção de cena `scenario_source`
+  reaproveita a camada de cenário de outro personagem
+  (`<nome-da-cena>-scenery.png` em `out/<referência>/`) em vez de
+  construir uma nova, para que um personagem com uma boa cena nunca
+  precise de uma cena remendada.
 - **Overviews e entregáveis** — overviews por personagem, overview de toda a
   biblioteca e prévias animadas em GIF (por direção mais uma prévia
   consolidada por personagem). (Uma página HTML de demonstração **não** é
@@ -171,7 +188,8 @@ paf validate-library
 > aceita `--name <personagem>` para também escrever uma config inicial.
 > Execute `paf <subcomando> --help` para ver as opções da versão
 > instalada. Os nomes dos subcomandos e os códigos de saída documentados
-> aqui são estáveis, verificados na versão 0.1.0.
+> aqui são estáveis; `compare` e `measure` são novos na 0.2.0 (o restante
+> foi verificado na versão 0.1.0).
 
 O fluxo padrão para um personagem novo é:
 
@@ -186,6 +204,19 @@ O fluxo padrão para um personagem novo é:
    — passar na validação automatizada é necessário, mas não suficiente.
 5. Execute `paf deliverables --character <nome>` e `paf overviews` para regenerar as prévias.
 
+## Regenerando a arte
+
+Quando um personagem sai errado, o caminho correto geralmente é
+regenerar a arte de origem, e não remendar os arquivos entregues. O
+[guia de regeneração](docs/regeneration.md) cobre as quatro lições que
+regem as correções — nunca usar a versão defeituosa como referência de
+geração, revalidar **todos** os estados após qualquer edição, a
+aprovação automatizada nunca substitui a inspeção visual, e regenerar
+em vez de compensar com recortes e máscaras — além do fluxo recomendado
+(gerar → processar → validar → medir → inspecionar visualmente →
+comparar antes/depois → entregar) e das ferramentas `compare`,
+`measure` e `scenario_source` que o apoiam.
+
 ## Referência da CLI
 
 | Subcomando | Finalidade |
@@ -195,6 +226,8 @@ O fluxo padrão para um personagem novo é:
 | `paf validate` | Validar um personagem já processado, sem reprocessar. |
 | `paf validate-library` | Validar todos os personagens da biblioteca de saída. |
 | `paf overviews` | Regenerar os overviews de toda a biblioteca. |
+| `paf compare --character <nome> --before <dir> --after <dir> --output <arquivo.html>` | Gerar uma página HTML autocontida comparando duas versões de um personagem lado a lado, em resolução ampliada e em escala real, com um resumo das diferenças. |
+| `paf measure --character <nome> [--reference <outro>] [--json]` | Medir os marcos de geometria por estado (topo da cabeça, topo do monitor, linha da mesa, posição das mãos); com `--reference`, mostrar os desvios em relação a outro personagem. `--json` imprime a saída em formato legível por máquina. |
 | `paf deliverables` | Regenerar as prévias por personagem (overviews, GIFs). |
 | `paf version` | Exibir a versão instalada. |
 
@@ -219,6 +252,8 @@ arquivo de log em `logs/` (`logs/paf-AAAA-MM-DD.log`).
 - Regiões fixas da cena estáveis entre os estados (frente da mesa, monitor,
   planta, caderno, teclado) e posição da borda superior do monitor por estado
   (≤ 2 px).
+- Sem transparência presa: pixels totalmente transparentes dentro da cena
+  são uma falha (buracos/fendas).
 - Overviews e GIFs íntegros (número correto de frames, loop).
 - Manifest consistente com os arquivos efetivamente entregues.
 
@@ -281,9 +316,13 @@ Elas estão documentadas com honestidade, não escondidas, em
 ## Roadmap
 
 A versão 0.1.0 é a release de extração: CLI, config, validação, entregáveis,
-servidor MCP, skill. Planejado (não implementado): publicação no PyPI,
-listagem em registros MCP, distribuição da skill, exportadores Godot/Unity,
-um actor Apify e um serviço hospedado. Veja [docs/roadmap.md](docs/roadmap.md).
+servidor MCP, skill. A 0.2.0 adiciona as ferramentas de correção: `paf compare`
+e `paf measure`, validação de buracos/fendas em `validate`/`validate-library`,
+a opção de cena `scenario_source` e o guia de regeneração
+([docs/regeneration.md](docs/regeneration.md)). Planejado (não implementado):
+publicação no PyPI, listagem em registros MCP, distribuição da skill,
+exportadores Godot/Unity, um actor Apify e um serviço hospedado. Veja
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Contribuindo
 

@@ -56,6 +56,12 @@ Rules:
 * ``source`` (optional, on a direction, the card, or the scene) overrides
   the raw input filename; by default the raw file is ``<stem>.webp`` (or
   ``<stem>.png``) next to the output ``file`` name.
+* ``scenario_source`` (optional, on the scene) names another character
+  whose scenery layer (``<scene-name>-scenery.png`` in
+  ``out/<scenario_source>/``) is reused instead of building one from
+  this character's own state 1. It may not name the character itself.
+  The two characters must share the same scene name and scene cell size;
+  the scene geometry is always this character's own.
 * Unknown keys are ignored (forward compatibility); known keys are
   validated strictly.
 """
@@ -461,6 +467,14 @@ def validate_config(cfg, source="<config>"):
             if not isinstance(scene["source"], str) or not scene["source"]:
                 _err(source, "'scene.source' must be a non-empty string")
             out["source"] = scene["source"]
+        if "scenario_source" in scene:
+            ref = scene["scenario_source"]
+            if not isinstance(ref, str) or not ref:
+                _err(source, "'scene.scenario_source' must be a non-empty string")
+            if ref == cfg["name"]:
+                _err(source, f"'scene.scenario_source' cannot reference the "
+                             f"character itself ({ref!r})")
+            out["scenario_source"] = ref
         cfg["scene"] = out
 
     return cfg

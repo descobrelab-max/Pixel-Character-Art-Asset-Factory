@@ -125,6 +125,7 @@ character without a desk scene omits it entirely.
 | `scene.sheet_size` | `[w, h]` | Full scene sheet size. Must equal `[cell_w * len(states), cell_h]`, e.g. `[2640, 864]` for 4 states. |
 | `scene.geometry` | object | Measured geometry of the scene, in pixels, within one state cell. See below. |
 | `scene.source` | string, optional | Raw input filename override (see "File layout" above). |
+| `scene.scenario_source` | string, optional | Name of another character whose scenery layer is reused for this character's scene. When set, processing loads `out/<scenario_source>/<scene-name>-scenery.png` (the reference character must already have been processed) and composes this character's states over it instead of building a scenery layer from this character's own state 1; the character's own scenery layer is not generated. Both characters must share the same scene name and the same scene cell size, and the scene geometry (character zone, desk line, monitor, hands) still comes from this character's own config. Use it to standardize one desk across characters: fix the desk once on the reference character, then point the others at it. |
 
 #### `scene.geometry`
 

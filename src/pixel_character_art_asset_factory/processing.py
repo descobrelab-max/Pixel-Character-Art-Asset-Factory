@@ -10,7 +10,10 @@ For each character, in config order:
   file when only the mirror is processed;
 * the scene (when configured): key, build the standalone scenery layer
   (saved as ``<scene-name>-scenery.png`` for independent inspection),
-  then compose each state as scenery + character zone;
+  then compose each state as scenery + character zone; when the scene
+  sets ``scenario_source``, the scenery layer of the named character is
+  loaded from ``out/<scenario_source>/`` instead (that character must
+  have been processed first) and no own scenery layer is generated;
 * the card (when configured): copied through unchanged.
 
 Nothing here depends on any virtual office, bot, or image generator: the
@@ -81,6 +84,42 @@ def process_mirror(source_sheet, cfg, direction):
     LOG.info("%s: mirrored per cell from %s (order preserved)",
              direction["name"], direction["mirror_of"])
     return sheet
+
+
+def _load_reference_scenery(root, name, scene, scenery_name, cell_w, cell_h):
+    """Load the scenery layer named by ``scene['scenario_source']``.
+
+    The referenced character must have been processed first: its scenery
+    layer lives at ``out/<scenario_source>/<scene-name>-scenery.png``,
+    looked up under *this* character's own scene name (so both characters
+    must use the same scene name). A reused scenery layer is a whole
+    scene cell, so the two characters must share the same scene cell
+    size; the scene geometry (character zone, desk line, monitor
+    position, ...) is always the processed character's own. The
+    processed character's own scenery layer is never generated in this
+    mode -- the reference's file is the scenery of record.
+    """
+    ref = scene["scenario_source"]
+    ref_path = Path(root) / "out" / ref / scenery_name
+    if not ref_path.exists():
+        raise ProcessingError(
+            f"{name}: scene.scenario_source {ref!r} -- scenery layer not found: "
+            f"{ref_path} (process character {ref!r} first, so its scenery "
+            f"layer is generated)")
+    try:
+        scenery = Image.open(ref_path).convert("RGBA")
+        scenery.load()
+    except (OSError, ValueError) as exc:
+        raise ProcessingError(
+            f"{name}: scene.scenario_source {ref!r} -- unreadable scenery "
+            f"layer {ref_path} ({exc})") from exc
+    if scenery.size != (cell_w, cell_h):
+        raise ProcessingError(
+            f"{name}: scene.scenario_source {ref!r} -- scenery layer is "
+            f"{scenery.size}, but this character's scene cell is "
+            f"{(cell_w, cell_h)}: a reused scenery layer is a whole cell, "
+            f"so both characters must share the same scene cell size")
+    return scenery
 
 
 def process_character(root, name, asset=None, cfg=None, config_path=None):
@@ -154,15 +193,26 @@ def process_character(root, name, asset=None, cfg=None, config_path=None):
             raise ProcessingError(f"raw sheet not found: {src}")
         sheet = _key_and_normalize(src, cfg, scene["sheet_size"])
         cw, ch = scene["cell"]
-        scenery = build_scenery_layer(sheet, scene["geometry"], cw, ch)
         scenery_name = f"{scene['name']}-scenery.png"
-        scenery.save(final_dir / scenery_name)
-        composed = layered_compose(sheet, scene["geometry"], cw, ch,
-                                   scenery_layer=scenery)
-        composed.save(final_dir / scene["file"])
-        produced[scene["file"]] = composed
-        LOG.info("%s: %s (layered, scenery layer saved as %s)",
-                 name, scene["file"], scenery_name)
+        if "scenario_source" in scene:
+            scenery = _load_reference_scenery(root, name, scene, scenery_name,
+                                              cw, ch)
+            composed = layered_compose(sheet, scene["geometry"], cw, ch,
+                                       scenery_layer=scenery)
+            composed.save(final_dir / scene["file"])
+            produced[scene["file"]] = composed
+            LOG.info("%s: %s composed over %s's scenery layer (%s) -- own "
+                     "scenery layer not generated",
+                     name, scene["file"], scene["scenario_source"], scenery_name)
+        else:
+            scenery = build_scenery_layer(sheet, scene["geometry"], cw, ch)
+            scenery.save(final_dir / scenery_name)
+            composed = layered_compose(sheet, scene["geometry"], cw, ch,
+                                       scenery_layer=scenery)
+            composed.save(final_dir / scene["file"])
+            produced[scene["file"]] = composed
+            LOG.info("%s: %s (layered, scenery layer saved as %s)",
+                     name, scene["file"], scenery_name)
 
     # Card: copy the approved card through unchanged.
     if "card" in cfg and need(cfg["card"]["file"]):

@@ -56,6 +56,8 @@ takes `--root <project-dir>` (default: current directory). Exit codes:
 | `paf validate-library` | Validate every character in `out/` |
 | `paf deliverables --character <name>` | Regenerate overview + GIFs for one character |
 | `paf overviews` | Regenerate library-wide overviews |
+| `paf compare --character <name> --before <dir> --after <dir> --output <file.html>` | Self-contained HTML page comparing two versions of a character side by side, at enlarged resolution and at real scale, with a diff summary |
+| `paf measure --character <name> [--reference <other>] [--json]` | Per-state geometry landmarks (head top, monitor top, desk line, hand positions); with `--reference`, deviations from another character |
 | `paf version` | Print the installed version |
 
 ## Workflow
@@ -72,7 +74,10 @@ automated validation passing is necessary but not sufficient.
   `sheet_size` `[cell_w * frames, cell_h]`, and `frames`;
   `foot_anchor_y` is the feet Y inside one cell; `card` declares
   `file` and `size`; an optional `scene` declares `profile`, `name`,
-  `file`, `states`, `cell`, `sheet_size`, and `geometry`.
+  `file`, `states`, `cell`, `sheet_size`, and `geometry`. An optional
+  `scene.scenario_source` reuses another character's scenery layer
+  (`<scene-name>-scenery.png` in `out/<reference>/`) instead of
+  building a new one.
 - A direction with `mirror_of` needs no raw sheet of its own; it is
   generated and validated as the cell-by-cell mirror of the named
   direction. Mirror chains are not supported.
@@ -142,6 +147,16 @@ leg alternation, identity preservation, or loop closure. Open
 `docs/limitations.md` of the project. A character is done only when
 both the automated validation and the visual check pass.
 
+When a character comes out wrong, regenerate the source art instead
+of patching the delivered files: see the regeneration guide in
+`docs/regeneration.md` (never use the defective version as the
+generation reference; revalidate all states after any edit; automated
+approval never replaces visual inspection). To judge a correction,
+measure it (`paf measure --character <name> [--reference <other>]`)
+and compare before/after side by side
+(`paf compare --character <name> --before <old-dir> --after <new-dir>
+--output <file.html>`) before delivering.
+
 ### 5. Deliverables
 
 ```bash
@@ -203,5 +218,8 @@ argument, and pass through the CLI's exit code.
   that character's art, and it is recorded in the manifest.
 - An empty or inverted measurement region is a failure, never a
   silent pass.
+- When the source art is wrong, regenerate it — do not compensate
+  with crops or masks on the delivered files (see
+  `docs/regeneration.md`).
 - Keep the register concrete and practical: report the numbers from
   `validation.json`, the file paths, and the next command to run.

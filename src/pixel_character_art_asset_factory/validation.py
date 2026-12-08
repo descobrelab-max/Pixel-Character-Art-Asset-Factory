@@ -20,6 +20,10 @@ Checks (per character):
 * foot anchor spread <= 1 px across all cells of a direction;
 * scene fixed regions stable across states (desk front, monitor,
   plant, notebook, keyboard band) and the monitor top edge within 2 px;
+* enclosed transparency: transparent regions fully surrounded by opaque
+  pixels inside a walk/scene cell (holes and slits in the scene) that
+  persist across every pose of the sheet -- a hole in the art is in
+  every frame/state, a gap between moving parts is not;
 * ``manifest.json`` exists and lists every expected asset.
 
 An empty or inverted measurement region is a failure, never a silent
@@ -52,6 +56,195 @@ PLANT_REGION_LIMIT = 2.0  # organic foliage with anti-aliased leaf edges
 FOOT_ANCHOR_SPREAD = 1
 # Monitor top-edge movement allowed across states (px).
 MONITOR_TOP_SPREAD = 2
+# Minimum size of an enclosed transparent region to report (px).
+# A 3 px wide slit reaches it in ~9 px of length and a 5x5 px pinhole
+# is exactly 25 px, so real holes and slits are caught; the 1-2 px
+# specks keying leaves behind and single anti-aliased pinholes on edges
+# stay below it. At the example cell sizes (200x200 and up) 25 px is a
+# fraction of a percent of the cell, so the threshold is about shape,
+# not scale.
+MIN_ENCLOSED_TRANSPARENT_PX = 25
+
+
+def _transparent_runs(transparent):
+    """Runs of transparent pixels, one ``(row, x0, x1)`` per run.
+
+    ``x1`` is exclusive, PIL-bbox style. Runs are returned row by row,
+    left to right.
+    """
+    h, _ = transparent.shape
+    runs = []
+    for y in range(h):
+        d = np.diff(transparent[y].astype(np.int8), prepend=0, append=0)
+        for x0, x1 in zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1)):
+            runs.append((y, int(x0), int(x1)))
+    return runs
+
+
+def detect_enclosed_transparency(cell_image, min_px=MIN_ENCLOSED_TRANSPARENT_PX):
+    """Detect transparent regions fully enclosed by opaque pixels in one cell.
+
+    A transparent pixel (alpha <= 10, the same cutoff the other checks
+    use) belongs to an enclosed region when no 8-connected path of
+    transparent pixels leads from it to the cell border: the region is
+    then a hole or slit trapped inside the scene -- a gap in a waist, a
+    slit between an arm and the monitor -- rather than legitimate
+    background, which always touches the border. Regions smaller than
+    ``min_px`` are ignored (see ``MIN_ENCLOSED_TRANSPARENT_PX`` for why
+    the default is 25 px).
+
+    Connectivity is 8-way on purpose: in pixel art a diagonal line is
+    continuous, so a region that only touches the background through
+    diagonal pixels is NOT enclosed -- it leaks out through a 1 px
+    diagonal opening. The naive 4-connected version flagged such
+    diagonal-leak specks as holes in the shipped demo art (three of
+    them in demo-knight's walk sheets), so 4-connectivity is the wrong
+    definition of "trapped" at this scale. A genuine hole or slit is
+    sealed by solid opaque pixels on every side, diagonally included.
+
+    Returns a list of ``{"bbox": [x0, y0, x1, y1], "pixels": n}`` dicts,
+    one per enclosed region, sorted by top-left corner. The bbox uses
+    PIL's exclusive upper bounds (``x1``/``y1`` are one past the last
+    transparent pixel), so ``pixels`` is at most the bbox area. The
+    cell/state a region belongs to is the caller's job: this function
+    only sees one cell.
+
+    Note what this function does NOT decide: a natural gap between
+    body parts (armpit, crotch, sword and torso) is genuinely enclosed
+    in a single pose, so a single cell cannot tell it from a hole.
+    That distinction is made by the caller (see
+    :func:`_persistent_enclosed_regions`): a hole in the art is
+    present in every pose of the sheet, a gap between moving parts
+    opens and closes as the parts move.
+    """
+    arr = np.asarray(cell_image.convert("RGBA"))
+    h, w = arr.shape[0], arr.shape[1]
+    transparent = arr[:, :, 3] <= 10
+    if not transparent.any():
+        return []
+    runs = _transparent_runs(transparent)
+    if not runs:
+        return []
+    # Union-find over runs: runs in adjacent rows that overlap in x or
+    # touch at a corner share a pixel edge or corner, so they are
+    # 8-connected and belong to one component. (A run ending at ax0
+    # touches a run starting at ax0 diagonally; a run starting at ax1
+    # touches a run ending at ax1 the same way.)
+    parent = list(range(len(runs)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_row = {}
+    for idx, (y, x0, x1) in enumerate(runs):
+        by_row.setdefault(y, []).append(idx)
+    for y in sorted(by_row):
+        nxt = by_row.get(y + 1)
+        if not nxt:
+            continue
+        j = 0
+        for i in by_row[y]:
+            _, ax0, ax1 = runs[i]
+            while j < len(nxt) and runs[nxt[j]][2] < ax0:
+                j += 1
+            k = j
+            while k < len(nxt) and runs[nxt[k]][1] <= ax1:
+                union(i, nxt[k])
+                k += 1
+    # Aggregate per component: bbox, pixel count, border contact.
+    components = {}
+    for idx, (y, x0, x1) in enumerate(runs):
+        root = find(idx)
+        comp = components.get(root)
+        if comp is None:
+            comp = components[root] = [x0, y, x1, y + 1, 0, False]
+        comp[0] = min(comp[0], x0)
+        comp[1] = min(comp[1], y)
+        comp[2] = max(comp[2], x1)
+        comp[3] = max(comp[3], y + 1)
+        comp[4] += x1 - x0
+        if y == 0 or y == h - 1 or x0 == 0 or x1 == w:
+            comp[5] = True
+    regions = [{"bbox": [c[0], c[1], c[2], c[3]], "pixels": c[4]}
+               for c in components.values() if c[4] >= min_px and not c[5]]
+    regions.sort(key=lambda r: (r["bbox"][1], r["bbox"][0]))
+    return regions
+
+
+def _persistent_enclosed_regions(per_cell_regions, cell_w):
+    """Keep only enclosed regions present in every cell of a sheet.
+
+    ``per_cell_regions`` is a list (one entry per cell) of the region
+    dicts :func:`detect_enclosed_transparency` returned for that cell.
+    Returns a list of ``(cell_index, region)`` pairs for the regions
+    that have a match in every other cell.
+
+    Why persistence: a single cell cannot tell a hole in the art from a
+    natural gap between body parts. Measured on the shipped demo art,
+    the natural gaps are the same kind of object a per-cell check
+    reports -- enclosed, 38 to 3158 px, compact or tall, thin- or
+    thick-walled (demo-knight: armpit gaps of 168-658 px in the desk
+    states, gaps of 968-1780 px between cape and arm in the back walk,
+    a 3158 px gap between the legs in the side walk; the synthetic
+    fixture: an 8668 px gap between the legs when the feet overlap).
+    No per-cell measurement (size, shape, fill, wall thickness, ring
+    colour) separates them from a real hole: they ARE enclosed
+    transparency, and they are legitimate.
+
+    What separates them is the sheet structure: the sheet shows the
+    same character -- the same torso, the same fixed scenery -- in
+    several poses. A hole in the art is a property of the art, so it is
+    in every pose, at (nearly) the same place. A gap between moving
+    parts is a property of the pose, so it opens and closes as the
+    parts move: the armpit gap is gone when the arms are raised, the
+    leg gap is gone when the feet are apart. Requiring a match in
+    every cell is what makes the check report holes instead of anatomy.
+
+    Two regions in different cells match when their bbox centres are
+    within ``max(24, 0.06 * cell_w)`` px (Chebyshev). The 6% of the
+    cell width covers the torso lean between poses (up to 5% of the
+    width) plus margin; the 24 px floor keeps the tolerance usable on
+    small cells. A sheet with a single cell has no cross-pose evidence,
+    so every region in it counts as persistent -- with one pose the
+    check falls back to the per-cell criterion, and that limitation is
+    stated here rather than hidden.
+
+    Residual risk, stated plainly: a natural gap that happens to be
+    enclosed in the same place in every pose (for example a weapon held
+    across the body in all frames) would still be reported. The report
+    carries the bbox, so a human can judge it.
+    """
+    n_cells = len(per_cell_regions)
+    if n_cells <= 1:
+        return [(i, r) for i, regions in enumerate(per_cell_regions)
+                for r in regions]
+    tol = max(24.0, 0.06 * cell_w)
+
+    def centre(region):
+        x0, y0, x1, y1 = region["bbox"]
+        return ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+
+    def matches(a, b):
+        ax, ay = centre(a)
+        bx, by = centre(b)
+        return abs(ax - bx) <= tol and abs(ay - by) <= tol
+
+    kept = []
+    for i, regions in enumerate(per_cell_regions):
+        for region in regions:
+            if all(any(matches(region, other)
+                       for other in per_cell_regions[j])
+                   for j in range(n_cells) if j != i):
+                kept.append((i, region))
+    return kept
 
 
 def frame_diffs(sheet, frames=4):
@@ -313,6 +506,38 @@ def validate_asset_set(root, name, cfg=None):
             tolerances = cfg.get("walk_stability") or DEFAULT_WALK_STABILITY
             _validate_frames(img, fname, n_frames, direction is not None,
                              tolerances, entry, failures)
+            # Enclosed transparency: holes/slits trapped inside a cell.
+            # The card is exempt (it is not a sheet); walk and scene
+            # sheets are checked cell by cell. Only regions that persist
+            # across every cell of the sheet are reported: a hole in the
+            # art is in every pose, a gap between moving parts is not
+            # (see _persistent_enclosed_regions).
+            per_cell_regions = [
+                detect_enclosed_transparency(cell)
+                for cell in split_cells(img.convert("RGBA"),
+                                        img.width // n_frames, img.height)]
+            entry["enclosed_transparency"] = []
+            for i, region in _persistent_enclosed_regions(
+                    per_cell_regions, img.width // n_frames):
+                found = {"cell": i, "bbox": region["bbox"],
+                         "pixels": region["pixels"]}
+                if direction is None:
+                    states = cfg.get("scene", {}).get("states", [])
+                    found["state"] = states[i] if i < len(states) else None
+                    where = f"state {i}"
+                    if found["state"]:
+                        where += f" ({found['state']})"
+                    tail = "in the scene"
+                    unit = "states"
+                else:
+                    where = f"frame {i + 1}"
+                    tail = "in the frame"
+                    unit = "frames"
+                entry["enclosed_transparency"].append(found)
+                failures.append(
+                    f"{fname}: enclosed transparent region {region['pixels']} px "
+                    f"at {region['bbox']} in {where} -- possible hole/slit {tail} "
+                    f"(present in all {n_frames} {unit})")
         # Mirrored frame order: a mirror direction must be the mirror of
         # its source, cell by cell.
         direction = by_file.get(fname)

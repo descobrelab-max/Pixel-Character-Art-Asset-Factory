@@ -62,6 +62,12 @@ model calls, no network. Processing is split into three modules:
   notebook, keyboard) and monitor top-edge position per state (≤ 2 px);
   overview and GIF integrity; manifest ↔ files consistency. Empty or
   inverted measurement regions are failures, never silent passes.
+  Since 0.2.0, validation also fails on enclosed transparency: a
+  transparent region fully surrounded by opaque pixels inside a cell
+  (a hole or a slit in the character or the scene) that persists in
+  every cell of the sheet is reported with its bounding box. Natural
+  gaps that open and close as parts move are not persistent and are not
+  reported — see `validation.detect_enclosed_transparency`.
 - **`manifests`** — writes `manifest.json` and `validation.json` **from the
   files actually delivered**, in two passes where needed (validation runs,
   then the manifest is written from the validation report), so the manifest
@@ -88,7 +94,8 @@ pixel_character_art_asset_factory/
   __init__.py
   __main__.py      # `python -m pixel_character_art_asset_factory`
   cli.py           # subcommands: init, process, validate, validate-library,
-                   #   overviews, deliverables, version; exit codes 0/1/2
+                   #   overviews, deliverables, compare, measure, version;
+                   #   exit codes 0/1/2
   config.py        # config loading, defaults, schema validation
   keying.py        # background removal, despill, erosion
   sheets.py        # cell splitting, padding/cropping, mirroring, anchors
@@ -96,12 +103,14 @@ pixel_character_art_asset_factory/
   validation.py    # all automated checks
   manifests.py     # manifest.json / validation.json generation
   deliverables.py  # overviews, GIFs, demo page
+  compare.py       # before/after comparison pages (0.2.0)
+  measure.py       # geometry landmarks per state (0.2.0)
   mcp_server.py    # MCP server (optional; requires the `mcp` package)
                    #   entry point: `python -m pixel_character_art_asset_factory.mcp_server`
                    #   (see docs/mcp.md)
 ```
 
-Module and entry-point names are as implemented in 0.1.0 and verified:
+Module and entry-point names are as implemented in 0.2.0 and verified:
 console scripts `paf` and `pixel-character-art-asset-factory` (see `pyproject.toml`,
 `[project.scripts]`), module invocation `python -m pixel_character_art_asset_factory`,
 and the MCP server module `pixel_character_art_asset_factory.mcp_server`.

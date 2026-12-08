@@ -6,6 +6,15 @@ approach. They are documented honestly, not hidden. Several of them are
 properties of **generated source art**, not bugs in the processing — the
 pipeline can only standardize and measure what the art gives it.
 
+> **When the art is wrong, regenerate it.** See the
+> [regeneration guide](regeneration.md) for the four lessons that
+> govern corrections: never use the defective version as the
+> generation reference, revalidate **all** states after any edit,
+> automated approval never replaces visual inspection, and when a
+> generation is born wrong, regenerate it instead of compensating
+> with crops and masks. Regeneration is preferred over cropping
+> and masking as a correction strategy.
+
 ## 1. Automated validation does NOT replace visual inspection
 
 This is the most important limitation. The automated checks measure
@@ -168,7 +177,9 @@ is to regenerate that frame, not to add a processing workaround.
   (wrong identity, wrong direction, missing limb), the correct action is to
   regenerate the art, not to add a processing workaround. Workarounds that
   touch shared code to fix one character's art are a known anti-pattern from
-  the source project and are rejected.
+  the source project and are rejected. The same applies to compensating
+  with crops and masks on the delivered files: regeneration is preferred
+  over cropping and masking — see the [regeneration guide](regeneration.md).
 - Guarantee that two characters of the same class look distinct. The source
   library measured inter-character diffs (lowest same-class pair: 37.26,
   against a target of > 12 and a bad reference of 5.41), but distinctness is
